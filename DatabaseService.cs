@@ -2,6 +2,7 @@ using Npgsql;
 using System;
 using System.Data;
 using Serilog;
+using DotNetEnv;
 
 namespace MediTrack
 {
@@ -12,11 +13,16 @@ namespace MediTrack
         public DatabaseService()
         {
             // Чтение из .env (если пакет подключен)
-            var host = DotNetEnv.Env.GetString("DB_HOST", "localhost");
-            var port = DotNetEnv.Env.GetString("DB_PORT", "5432");
-            var db = DotNetEnv.Env.GetString("DB_NAME", "meditrack_db");
-            var user = DotNetEnv.Env.GetString("DB_USER", "postgres");
-            var pass = DotNetEnv.Env.GetString("DB_PASSWORD", "");
+            Env.Load();
+            var host = DotNetEnv.Env.GetString("DB_HOST");
+            var port = DotNetEnv.Env.GetString("DB_PORT");
+            var db = DotNetEnv.Env.GetString("DB_NAME");
+            var user = DotNetEnv.Env.GetString("DB_USER",);
+            var pass = DotNetEnv.Env.GetString("DB_PASSWORD");
+              {
+                 Log.Warning("Некоторые переменные окружения не найдены!\nОбратитесь к ПО админу");
+                 return; 
+             }
 
             _connectionString = $"Host={host};Port={port};Database={db};Username={user};Password={pass};";
         }
@@ -34,11 +40,13 @@ namespace MediTrack
                 using var adapter = new NpgsqlDataAdapter(cmd);
                 adapter.Fill(table);
             }
-            catch (Exception ex)
-            {
-                
-                System.Windows.MessageBox.Show("Произошла ошибка при загрузке данных.");
-            }
+          catch (Exception ex)
+{
+              //нельзя такое
+                //System.Windows.MessageBox.Show("Произошла ошибка при загрузке данных.");
+    Log.Error(ex, "Ошибка при загрузке данных из базы PostgreSQL.");
+    System.Windows.MessageBox.Show("Произошла ошибка при загрузке данных.");
+}
             return table;
         }
     }
